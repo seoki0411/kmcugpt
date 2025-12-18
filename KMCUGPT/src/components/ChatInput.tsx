@@ -1,5 +1,7 @@
-import React from 'react';
-import { Paperclip, Send, ChevronDown, Sparkles } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Paperclip, Send, ChevronDown, Sparkles, X, Image as ImageIcon } from 'lucide-react';
+import type { Attachment } from '../types';
+import { handleFileSelect, formatFileSize } from '../utils/fileUtils';
 
 const ModelChip = ({ label, isActive, onClick }: { label: string, isActive: boolean, onClick: () => void }) => (
     <button
@@ -24,12 +26,83 @@ interface ChatInputProps {
     handleSend: (e: React.FormEvent) => void;
     selectedModel: string;
     setSelectedModel: (model: string) => void;
+    attachments?: Attachment[];
+    onAttachmentsChange?: (attachments: Attachment[]) => void;
 }
 
-export const ChatInput = ({ inputValue, setInputValue, handleSend, selectedModel, setSelectedModel }: ChatInputProps) => {
+export const ChatInput = ({ 
+    inputValue, 
+    setInputValue, 
+    handleSend, 
+    selectedModel, 
+    setSelectedModel,
+    attachments = [],
+    onAttachmentsChange 
+}: ChatInputProps) => {
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [localAttachments, setLocalAttachments] = useState<Attachment[]>(attachments);
+
+    const handleFileClick = () => {
+        fileInputRef.current?.click();
+    };
+
+    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const newAttachments = await handleFileSelect(e);
+        const updated = [...localAttachments, ...newAttachments];
+        setLocalAttachments(updated);
+        onAttachmentsChange?.(updated);
+    };
+
+    const removeAttachment = (id: string) => {
+        const updated = localAttachments.filter(att => att.id !== id);
+        setLocalAttachments(updated);
+        onAttachmentsChange?.(updated);
+    };
+
     return (
         <section className="p-4 md:p-6 bg-white/80 backdrop-blur-sm absolute bottom-0 left-0 right-0 border-t md:border-t-0 md:static">
             <div className="max-w-3xl mx-auto relative group">
+
+                {/* Attachments Preview */}
+                {localAttachments.length > 0 && (
+                    <div className="mb-3 flex flex-wrap gap-2">
+                        {localAttachments.map((attachment) => (
+                            <div
+                                key={attachment.id}
+                                className="relative bg-white rounded-lg border border-slate-200 p-2 flex items-center gap-2 group/attachment"
+                            >
+                                {attachment.type === 'image' ? (
+                                    <img
+                                        src={attachment.url}
+                                        alt={attachment.name}
+                                        className="w-12 h-12 object-cover rounded"
+                                    />
+                                ) : (
+                                    <div className="w-12 h-12 bg-slate-100 rounded flex items-center justify-center">
+                                        <ImageIcon size={20} className="text-slate-400" />
+                                    </div>
+                                )}
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-xs font-medium text-slate-700 truncate">
+                                        {attachment.name}
+                                    </p>
+                                    {attachment.size && (
+                                        <p className="text-xs text-slate-400">
+                                            {formatFileSize(attachment.size)}
+                                        </p>
+                                    )}
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => removeAttachment(attachment.id)}
+                                    className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover/attachment:opacity-100 transition-opacity"
+                                >
+                                    <X size={12} />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
 
                 <form
                     onSubmit={handleSend}
@@ -53,7 +126,19 @@ export const ChatInput = ({ inputValue, setInputValue, handleSend, selectedModel
                         />
 
                         <div className="flex items-center gap-1 pb-1.5">
-                            <button type="button" className="p-2.5 text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-full transition-colors">
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                multiple
+                                accept="image/*,.pdf,.txt,.json"
+                                onChange={handleFileChange}
+                                className="hidden"
+                            />
+                            <button 
+                                type="button" 
+                                onClick={handleFileClick}
+                                className="p-2.5 text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-full transition-colors"
+                            >
                                 <Paperclip size={20} />
                             </button>
                             <button
