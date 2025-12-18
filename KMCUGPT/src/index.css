@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* 추가로 배경이 검게 나오는 것을 방지하기 위해 아래 내용도 넣어주세요 */
+body {
+  margin: 0;
+  padding: 0;
+  background-color: white;
+}
