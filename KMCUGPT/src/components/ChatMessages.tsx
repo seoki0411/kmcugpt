@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bot, Sparkles } from 'lucide-react';
+import { Bot, Sparkles, Image as ImageIcon, FileText, Loader2 } from 'lucide-react';
 import type { Message } from '../types';
 
 interface ChatMessagesProps {
@@ -22,17 +22,54 @@ export const ChatMessages = ({ messages, messagesEndRef }: ChatMessagesProps) =>
                             {msg.role === 'ai' && (
                                 <span className="text-[11px] font-medium text-slate-400 mb-1 ml-1 flex items-center gap-1">
                                     <Sparkles size={10} /> {msg.model}
+                                    {msg.isStreaming && (
+                                        <Loader2 size={10} className="animate-spin ml-1" />
+                                    )}
                                 </span>
                             )}
-                            <div
-                                className={`px-5 py-3.5 rounded-[20px] text-[15px] leading-relaxed shadow-sm ${msg.role === 'user'
-                                    ? 'bg-blue-600 text-white rounded-br-sm'
-                                    : 'bg-[#F0F4F9] text-slate-800 rounded-bl-sm border border-slate-100'
-                                    }`}
-                                style={{ whiteSpace: 'pre-wrap' }}
-                            >
-                                {msg.content}
-                            </div>
+                            
+                            {/* Attachments */}
+                            {msg.attachments && msg.attachments.length > 0 && (
+                                <div className={`flex flex-wrap gap-2 mb-2 ${msg.role === 'user' ? 'justify-end' : ''}`}>
+                                    {msg.attachments.map((attachment) => (
+                                        <div
+                                            key={attachment.id}
+                                            className="relative group/img"
+                                        >
+                                            {attachment.type === 'image' ? (
+                                                <img
+                                                    src={attachment.url}
+                                                    alt={attachment.name}
+                                                    className="max-w-[200px] max-h-[200px] rounded-lg object-cover border border-slate-200 shadow-sm"
+                                                />
+                                            ) : (
+                                                <div className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-lg">
+                                                    <FileText size={16} className="text-slate-400" />
+                                                    <span className="text-sm text-slate-600">
+                                                        {attachment.name}
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {/* Message Content */}
+                            {msg.content && (
+                                <div
+                                    className={`px-5 py-3.5 rounded-[20px] text-[15px] leading-relaxed shadow-sm ${msg.role === 'user'
+                                        ? 'bg-blue-600 text-white rounded-br-sm'
+                                        : 'bg-[#F0F4F9] text-slate-800 rounded-bl-sm border border-slate-100'
+                                        }`}
+                                    style={{ whiteSpace: 'pre-wrap' }}
+                                >
+                                    {msg.content}
+                                    {msg.isStreaming && (
+                                        <span className="inline-block w-2 h-4 bg-slate-400 animate-pulse ml-1" />
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </div>
                 ))}

@@ -2,16 +2,17 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Menu } from 'lucide-react';
 import { ChatInput } from '../components/ChatInput';
 import { ChatMessages } from '../components/ChatMessages';
-import type { Message } from '../types';
+import type { Message, Attachment } from '../types';
 
 interface ChatPageProps {
     messages: Message[];
-    onSendMessage: (text: string, model: string) => void;
+    onSendMessage: (text: string, model: string, attachments?: Attachment[]) => void;
 }
 
 export const ChatPage = ({ messages, onSendMessage }: ChatPageProps) => {
     const [inputValue, setInputValue] = useState('');
     const [selectedModel, setSelectedModel] = useState('Gemini 3 Pro');
+    const [attachments, setAttachments] = useState<Attachment[]>([]);
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -23,10 +24,11 @@ export const ChatPage = ({ messages, onSendMessage }: ChatPageProps) => {
 
     const handleSend = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!inputValue.trim()) return;
+        if (!inputValue.trim() && attachments.length === 0) return;
 
-        onSendMessage(inputValue, selectedModel);
+        onSendMessage(inputValue, selectedModel, attachments);
         setInputValue('');
+        setAttachments([]);
     };
 
     return (
@@ -48,6 +50,8 @@ export const ChatPage = ({ messages, onSendMessage }: ChatPageProps) => {
                 handleSend={handleSend}
                 selectedModel={selectedModel}
                 setSelectedModel={setSelectedModel}
+                attachments={attachments}
+                onAttachmentsChange={setAttachments}
             />
         </main>
     );
